@@ -15,6 +15,7 @@ print("the data:\n", df)
 print("-"*150)
 print("Data describe:\n", df.describe())
 print("data shape: ", df.shape)
+print('Columns: ', df.columns)
 
 # DATA PREPROCESSING:
 missing_val = df.isnull().sum()
@@ -27,12 +28,11 @@ duplcate_vals = df.duplicated().sum()
 print("\nduplicate values present: ", duplcate_vals)
 
 print("="*150)
-df['education_label'] = df['education'].map({'Graduate':1, 'Not Graduate':0})
+df['education_label'] = df['education'].map({'Not Graduate':0, 'Graduate':1})
 df['self_employeed_label'] = df[' self_employed'].map({'No':0, 'Yes':1})
 df['loan_label'] = df[' loan_status'].map({' Rejected':0, ' Approved':1})
 
 # DATA VISUALIZATION:
-
 # income vs loan status
 approved = df[df[' loan_status']==' Approved'][' income_annum']
 rejected = df[df[' loan_status']==' Rejected'][' income_annum']
@@ -42,7 +42,7 @@ plt.title('Income Distribution by Loan Status')
 plt.xlabel('Income (annum)')
 plt.ylabel('Number of Applicants')
 plt.legend(loc='upper right', fontsize=8)
-#plt.savefig("income_distribution.png")
+plt.savefig("income_distribution.png")
 plt.close()
 
 # Education vs Loan Status
@@ -56,7 +56,7 @@ for edu in edu_loan.index:
         colors = ['red', 'green']
     )
     plt.title(f"Loan Status Distribution for{edu}")
-    #plt.savefig("education_loan_status.png")
+    plt.savefig("education_loan_status.png")
     plt.close()
 
 # No of Dependents vs Loan Status
@@ -66,7 +66,7 @@ plt.title("No of Dependents vs Loan Staus")
 plt.xlabel("No of Dependents")
 plt.ylabel("loan status")
 plt.legend(loc='upper right', fontsize=8)
-#plt.savefig("no_of_dependents_loan_status.png")
+plt.savefig("no_of_dependents_loan_status.png")
 plt.close()
 
 # self employed vs loan status
@@ -76,7 +76,7 @@ plt.title("Self Employment vs Loan Staus")
 plt.xlabel("Self Employment")
 plt.ylabel("Loan Status")
 plt.legend(loc='upper right', fontsize=8)
-#plt.savefig("self_employment_loan_status.png")
+plt.savefig("self_employment_loan_status.png")
 plt.close()
 
 # cibil_score vs loan status
@@ -87,14 +87,14 @@ plt.bar(x, y, color= ['red', 'green'], edgecolor = 'black', width=0.3)
 plt.title('cibil_score vs loan status')
 plt.xlabel('loan status')
 plt.ylabel('cibil score')
-#plt.savefig("cibil_score_loan_status.png")
+plt.savefig("cibil_score_loan_status.png")
 plt.close()
 
 
 # model spliting into train_test_split:
 print("="*150)
 
-x = df[['loan_id', ' no_of_dependents', 'education_label', 'self_employeed_label',
+x = df[[' no_of_dependents', 'education_label', 'self_employeed_label',
        ' income_annum', ' loan_amount', ' loan_term', ' cibil_score',
        ' residential_assets_value', ' commercial_assets_value',
        ' luxury_assets_value', ' bank_asset_value']]
@@ -106,40 +106,44 @@ print("Model splited into train test split succesfully!!")
 
 # model selection:
 print('='*150)
-model = DecisionTreeClassifier()
+model = DecisionTreeClassifier(class_weight='balanced', max_depth=6,  random_state=42)
 model.fit(x_train, y_train)
 print("Model Trained succesfully!!")
+print('='*150)
 
-# MODEL VISUALIZATION:
 
 # USER INPUT:
-st.markdown("<h1 style='color:orange'>LOAN APPROVAL SYSTEM</h1>", unsafe_allow_html=True)
-st.markdown("<h5 style='color:skyblue'>Enter the following details to check  loan approval status</h5>", unsafe_allow_html=True)
+st.markdown("""
+            <h1 style='color:orange; text-align:center; margin-bottom:0;'>LOAN APPROVAL SYSTEM</h1>
+            <h3 style='color:skyblue; text-align:center; margin-top:0;'>(DECISION TREE CLASSIFIER)</h3>
+            """,unsafe_allow_html=True)
 
-loan_id = st.number_input("Enter Loan ID: ", min_value=0, step=1)
+st.markdown("<h5 style='color:red; margin-bottom:0; margin-top:20px;'>Loan Approval Application Form</h5>", unsafe_allow_html=True)
+st.markdown("<h6 style='color:lightgreen; margin-top:2px;'>Enter the following details to check  loan approval status</h6>", unsafe_allow_html=True)
+with st.form("loan_approval_form"):
+       options = [str(i) for i in range(7)]
+       no_of_dependents = st.selectbox("Number of Dependents of the Applicant:", options)
 
+       ed_options = ['Graduate', 'Not Graduate']
+       education = st.radio("Education of the Applicant: ", ed_options)
 
-options = ['0', '1', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'more']
-no_of_dependents = st.selectbox("Number of Dependents of the Applicant:", options)
+       self_employed_options = [' Yes', ' No']
+       self_employed = st.radio("Is the Applicant Self Employed?: ", self_employed_options)
 
-ed_options = ['Graduate', 'Not Graduate']
-education = st.radio("Education of the Applicant: ", ed_options)
+       income_annum = st.number_input("Annual Income of the Applicant: ",  min_value=0, step=1)
+       loan_amount = st.number_input("Enter the Loan Amount: ",  min_value=0, step=1, max_value=40000000)
+       loan_term = st.slider("Enter Loan Term in Years: ",  min_value=0, step=1, max_value=20)
+       cibil_score = st.number_input("Enter CIBIL Score: ",  min_value=0, step=1, max_value=900)
+       st.markdown("---")
+       st.markdown("<h4 style='color:pink; text-align:left;'>Assest Valuation(₹)</h4>", unsafe_allow_html=True)
+       residential_assets_value = st.number_input("Residential Assets Value (₹): ",  min_value=0, step=100000, value=30000000)
+       commercial_assets_value = st.number_input("Commercial Assets Value (₹): ",  min_value=0, step=100000, value=20000000)
+       luxury_assets_value = st.number_input("Luxury Assets Value (₹): ",  min_value=0, step=100000, value=40000000)
+       bank_asset_value = st.number_input("Bank Assets Value (₹): ",  min_value=0, step=100000, value=20000000)
+       submitted = st.form_submit_button("submit", type='primary')
 
-self_employed_options = [' Yes', ' No']
-self_employed = st.radio("Is the Applicant Self Employed?: ", self_employed_options)
-
-income_annum = st.number_input("Annual Income of the Applicant: ",  min_value=0, step=1)
-loan_amount = st.number_input("Enter the Loan Amount: ",  min_value=0, step=1)
-loan_term = st.number_input("Enter Loan Term in Years: ",  min_value=0, step=1)
-cibil_score = st.number_input("Enter CIBIL Score: ",  min_value=0, step=1)
-residential_assets_value = st.number_input("Residential Assets Value (₹): ",  min_value=0, step=1)
-commercial_assets_value = st.number_input("Commercial Assets Value (₹): ",  min_value=0, step=1)
-luxury_assets_value = st.number_input("Luxury Assets Value (₹): ",  min_value=0, step=1)
-bank_asset_value = st.number_input("Bank Assets Value (₹): ",  min_value=0, step=1)
-
-if st.button("Submit"):
+if submitted:
        user = pd.DataFrame ([{
-       'loan_id' : int(loan_id),
        ' no_of_dependents' : int(no_of_dependents),
        'education_label' : 1 if education == 'Graduate' else 0,
        'self_employeed_label' : 1 if self_employed == ' Yes' else 0,
@@ -154,39 +158,38 @@ if st.button("Submit"):
        }])
 
 
-       user_input = user[['loan_id', ' no_of_dependents', 'education_label', 'self_employeed_label',' income_annum', ' loan_amount', ' loan_term', ' cibil_score',' residential_assets_value', ' commercial_assets_value',' luxury_assets_value', ' bank_asset_value']]
+       user_input = user[[' no_of_dependents', 'education_label', 'self_employeed_label',' income_annum', ' loan_amount', ' loan_term', ' cibil_score',' residential_assets_value', ' commercial_assets_value',' luxury_assets_value', ' bank_asset_value']]
        
        # user predictions:
        user_pred = model.predict(user_input)
        print("user Prediction: ", 'Rejected' if user_pred[0] == 0 else 'Approved')
        result = 'Rejected' if user_pred[0] == 0 else 'Approved'
        if result == 'Rejected':
-              st.error("Sorry,  loan is Rejected. Please try again later.")
+              st.error("Sorry,  loan is Rejected❌. Please try again later.")
        else:
+              st.balloons()
               st.success(f"Congratulations!!  loan is {result} 🎉🎉")
 
 
        # model predictions:
        model_pred = model.predict(x_test)
-       print('='*150)
-       st.write("Model predictions: ", 'Approved' if model_pred[0] == 1 else 'Rejected')
 
        # interpretations:
        print('='*150)
        cm = confusion_matrix(y_test, model_pred)
-       st.write("Confusion metrix: ", cm)
-
        acc = accuracy_score(y_test, model_pred)
-       st.write("Accuracy Score: ", round(acc*150,2), '%')
-
        psc = precision_score(y_test, model_pred)
-       st.write("Precision Score: ", round(psc,2))
-
        rsc = recall_score(y_test, model_pred)
-       st.write("recall Score: ", round(rsc, 2))
-
        f_score = f1_score(y_test, model_pred)
-       st.write("f1 score: ", round(f_score,2))
-
        ras = roc_auc_score(y_test, model_pred)
-       st.write("ras score: ", round(ras, 2))
+
+       # metrics:
+       col1, col2, col3 = st.columns(3)
+       col1.metric("Accuracy Score: ", f"{round(acc*100,2)}%")
+       col2.metric("Precision Score: ", round(psc,2))
+       col3.metric("Recall Score: ", round(rsc, 2))
+
+       col4, col5, col6 = st.columns(3)
+       col4.metric("F1 Score: ", round(f_score,2))
+       col5.metric("ROC AUC Score: ", round(ras, 2))
+       st.write("Confusion Metrix: ", cm)
